@@ -436,6 +436,7 @@
             this.btnExportarRegistro.TabIndex = 27;
             this.btnExportarRegistro.Text = "EXPORTAR REGISTRO";
             this.btnExportarRegistro.UseVisualStyleBackColor = false;
+            this.btnExportarRegistro.Click += new System.EventHandler(this.btnExportarRegistro_Click);
             // 
             // panel4
             // 

@@ -28,16 +28,17 @@ namespace Mesa_de_Partes_1
             dgvPersonas.Columns.Add("colAsunto", "Asunto");
             dgvPersonas.Columns.Add("colEstado", "Estado");
 
-            // Cargar los registros guardados
+            //Carga los registros guardados
             CargarArchivo();
 
-            // Continuar con el siguiente correlativo
+            //Continua con el siguiente correlativo
             CalcularCorrelativo();
+
         }
 
         private void button1_Click(object sender, EventArgs e)
         {
-            // Validar tipo de documento
+            //Valida el tipo de documento
             if (CBTipoDocumento.SelectedItem == null)
             {
                 MessageBox.Show("Seleccione un tipo de documento.",
@@ -48,7 +49,7 @@ namespace Mesa_de_Partes_1
                 return;
             }
 
-            // Validar tipo de expediente
+            //Valida el tipo de expediente
             if (CBTipoExpediente.SelectedItem == null)
             {
                 MessageBox.Show("Seleccione un tipo de expediente.",
@@ -59,7 +60,7 @@ namespace Mesa_de_Partes_1
                 return;
             }
 
-            // Obtener los datos ingresados
+            //Obtiene los datos ingresados
             string TipoDocumento = CBTipoDocumento.SelectedItem.ToString();
             string NumeroDocumento = Validaciones.LimpiarTexto(txtNumeroDocumento.Text);
             string Nombres = Validaciones.LimpiarTexto(txtNombres.Text);
@@ -70,7 +71,7 @@ namespace Mesa_de_Partes_1
             string TipoExpediente = CBTipoExpediente.SelectedItem.ToString();
             string Asunto = Validaciones.LimpiarTexto(txtAsunto.Text);
 
-            // Validar los datos
+            //Valida los datos los datos con la clase Validaciones
             string error = Validaciones.ValidarRegistro(
                 TipoDocumento,
                 NumeroDocumento,
@@ -87,18 +88,18 @@ namespace Mesa_de_Partes_1
                 return;
             }
 
-            // Generar código del expediente
+            //Genera el código del expediente
             string codigoExpediente =
                 "EXP-" + DateTime.Now.Year + "-" +
                 correlativo.ToString("D4");
 
-            // Obtener fecha y hora
+            //Obtiene la fecha y hora
             string fechaRegistro = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
 
-            // Estado inicial
+            //Estado inicial
             string estado = "PENDIENTE";
 
-            // Agregar registro a la tabla
+            //Agrega registro a la tabla
             dgvPersonas.Rows.Add(
                 codigoExpediente,
                 fechaRegistro,
@@ -114,10 +115,10 @@ namespace Mesa_de_Partes_1
                 estado
             );
 
-            // Incrementar correlativo
+            //Incrementar correlativo
             correlativo++;
 
-            // Guardar automáticamente
+            //Guarda automáticamente
             GuardarArchivo();
 
             MessageBox.Show(
@@ -130,7 +131,7 @@ namespace Mesa_de_Partes_1
             limpiarCampos();
         }
 
-        // Limpiar campos
+        //Limpia los campos
         private void limpiarCampos()
         {
             txtNumeroDocumento.Clear();
@@ -147,29 +148,35 @@ namespace Mesa_de_Partes_1
             txtNumeroDocumento.Focus();
         }
 
-        // Guardar registros en el archivo
+        //Convierte las filas de la tabla en una lista de arreglos de texto
+        private List<string[]> ObtenerFilas()
+        {
+            List<string[]> filas = new List<string[]>();
+
+            foreach (DataGridViewRow fila in dgvPersonas.Rows)
+            {
+                if (fila.IsNewRow)
+                    continue;
+
+                string[] celdas = new string[fila.Cells.Count];
+
+                for (int i = 0; i < fila.Cells.Count; i++)
+                {
+                    celdas[i] = Convert.ToString(fila.Cells[i].Value);
+                }
+
+                filas.Add(celdas);
+            }
+
+            return filas;
+        }
+
+        //Guarda los registros en el archivo
         private void GuardarArchivo()
         {
             try
             {
-                List<string[]> filas = new List<string[]>();
-
-                foreach (DataGridViewRow fila in dgvPersonas.Rows)
-                {
-                    if (fila.IsNewRow)
-                        continue;
-
-                    string[] celdas = new string[fila.Cells.Count];
-
-                    for (int i = 0; i < fila.Cells.Count; i++)
-                    {
-                        celdas[i] = Convert.ToString(fila.Cells[i].Value);
-                    }
-
-                    filas.Add(celdas);
-                }
-
-                RepositorioExpedientes.Guardar(filas);
+                RepositorioExpedientes.Guardar(ObtenerFilas());
             }
             catch (Exception ex)
             {
@@ -182,7 +189,7 @@ namespace Mesa_de_Partes_1
             }
         }
 
-        // Cargar registros desde el archivo
+        //Carga los registros desde el archivo
         private void CargarArchivo()
         {
             try
@@ -204,7 +211,7 @@ namespace Mesa_de_Partes_1
             }
         }
 
-        // Calcular el siguiente número de expediente
+        //Calcula el siguiente número de expediente
         private void CalcularCorrelativo()
         {
             correlativo = 1;
@@ -233,13 +240,67 @@ namespace Mesa_de_Partes_1
             }
         }
 
-        // Botón limpiar
+        //Botón limpiar
         private void btnLimpiar_Click(object sender, EventArgs e)
         {
             limpiarCampos();
         }
 
-        // Buscar por número de documento
+        //Botón exportar
+        //Se genera un archivo .txt con todos los registros
+        private void btnExportarRegistro_Click(object sender, EventArgs e)
+        {
+            List<string[]> filas = ObtenerFilas();
+
+            if (filas.Count == 0)
+            {
+                MessageBox.Show(
+                    "No hay expedientes para exportar.",
+                    "Aviso",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+                return;
+            }
+
+            //Los títulos de cada dato son los encabezados de la tabla
+            string[] encabezados = new string[dgvPersonas.Columns.Count];
+            for (int i = 0; i < encabezados.Length; i++)
+            {
+                encabezados[i] = dgvPersonas.Columns[i].HeaderText;
+            }
+
+            //Ventana para elegir dónde guardar el archivo
+            SaveFileDialog dialogo = new SaveFileDialog();
+            dialogo.Filter = "Archivo de texto (*.txt)|*.txt";
+            dialogo.FileName = "Expedientes_" + DateTime.Now.ToString("yyyyMMdd");
+
+            if (dialogo.ShowDialog() == DialogResult.OK)
+            {
+                try
+                {
+                    RepositorioExpedientes.Exportar(dialogo.FileName, filas, encabezados);
+
+                    MessageBox.Show(
+                        "Expedientes exportados correctamente.",
+                        "Exportar",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        "No se pudo exportar el archivo: " + ex.Message,
+                        "Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error
+                    );
+                }
+            }
+        }
+
+        //Busca por número de documento
         private void btnBuscar_Click(object sender, EventArgs e)
         {
             string DocumentoBuscado =
@@ -295,7 +356,6 @@ namespace Mesa_de_Partes_1
             }
         }
 
-        // Eventos del formulario
         private void txtDni_TextChanged(object sender, EventArgs e)
         {
         }
