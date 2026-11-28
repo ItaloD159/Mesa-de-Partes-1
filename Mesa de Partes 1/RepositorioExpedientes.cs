@@ -52,14 +52,16 @@ namespace Mesa_de_Partes_1
                 sw.WriteLine("MESA DE PARTES DIGITAL - REPORTE DE EXPEDIENTES");
                 sw.WriteLine("Fecha de exportación: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
                 sw.WriteLine("Total de expedientes: " + filas.Count);
-                sw.WriteLine("------------------------------------------------------");
+                sw.WriteLine("\n------------------------------------------------------");
+                sw.WriteLine();
 
                 foreach (string[] fila in filas)
                 {
                     for (int i = 0; i < fila.Length && i < encabezados.Length; i++)
                         sw.WriteLine(encabezados[i] + ": " + fila[i]);
 
-                    sw.WriteLine("--------------------------------------------------");
+                    sw.WriteLine("\n--------------------------------------------------");
+                    sw.WriteLine();
                 }
             }
         }
